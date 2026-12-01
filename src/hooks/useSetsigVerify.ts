@@ -26,18 +26,28 @@ export function useSetsigVerify(): UseSetsigVerifyReturn {
       setError(null);
 
       try {
-        const payload: Record<string, unknown> = {
-          venue_id: params.venueId,
-          token_id: params.tokenId,
-          client_token: params.clientToken,
+        const telemetry: Record<string, unknown> = {
           latitude: params.coordinates.latitude,
           longitude: params.coordinates.longitude,
-          accuracy: params.coordinates.accuracy,
+          accuracy_meters: params.coordinates.accuracy,
         };
 
         if (params.coordinates.altitude !== undefined) {
-          payload.altitude = params.coordinates.altitude;
+          telemetry.altitude_meters = params.coordinates.altitude;
         }
+
+        const payload: Record<string, unknown> = {
+          qr_payload: params.qrPayload,
+          client_binding: {
+            client_token: params.clientToken,
+            user_hash: params.userHash || "",
+          },
+          telemetry,
+          attestation: {
+            provider: params.attestationProvider || "web_none",
+            token: params.attestationToken || "",
+          },
+        };
 
         if (params.visualProof) {
           payload.visual_proof = {
@@ -46,10 +56,6 @@ export function useSetsigVerify(): UseSetsigVerifyReturn {
             captured_at: params.visualProof.capturedAt,
             liveness_score: params.visualProof.livenessScore,
           };
-        }
-
-        if (params.attestationToken) {
-          payload.attestation_token = params.attestationToken;
         }
 
         const res = await fetch(`${apiUrl}/v1/sessions/verify`, {
