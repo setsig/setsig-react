@@ -22,11 +22,12 @@ export interface VisualProofData {
     livenessScore?: number;
 }
 export interface VerifySessionParams {
-    venueId: string;
-    tokenId: string;
+    qrPayload: string;
     clientToken: string;
+    userHash?: string;
     coordinates: Coordinates;
     visualProof?: VisualProofData;
+    attestationProvider?: "apple_app_attest" | "google_play_integrity" | "web_none";
     attestationToken?: string;
 }
 export interface VerifySessionResult {

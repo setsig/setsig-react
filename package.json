@@ -14,8 +14,18 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://setsig.com/en/docs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/setsig/setsig-react.git"
+  },
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit"

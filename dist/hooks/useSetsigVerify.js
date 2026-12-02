@@ -13,17 +13,26 @@ export function useSetsigVerify() {
         setIsVerifying(true);
         setError(null);
         try {
-            const payload = {
-                venue_id: params.venueId,
-                token_id: params.tokenId,
-                client_token: params.clientToken,
+            const telemetry = {
                 latitude: params.coordinates.latitude,
                 longitude: params.coordinates.longitude,
-                accuracy: params.coordinates.accuracy,
+                accuracy_meters: params.coordinates.accuracy,
             };
             if (params.coordinates.altitude !== undefined) {
-                payload.altitude = params.coordinates.altitude;
+                telemetry.altitude_meters = params.coordinates.altitude;
             }
+            const payload = {
+                qr_payload: params.qrPayload,
+                client_binding: {
+                    client_token: params.clientToken,
+                    user_hash: params.userHash || "",
+                },
+                telemetry,
+                attestation: {
+                    provider: params.attestationProvider || "web_none",
+                    token: params.attestationToken || "",
+                },
+            };
             if (params.visualProof) {
                 payload.visual_proof = {
                     image_hash_sha256: params.visualProof.imageHashSha256,
@@ -32,14 +41,12 @@ export function useSetsigVerify() {
                     liveness_score: params.visualProof.livenessScore,
                 };
             }
-            if (params.attestationToken) {
-                payload.attestation_token = params.attestationToken;
-            }
             const res = await fetch(`${apiUrl}/v1/sessions/verify`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${config.apiKey}`,
+                    "X-Setsig-Client": "sdk-react/1.0.0",
                 },
                 body: JSON.stringify(payload),
             });
