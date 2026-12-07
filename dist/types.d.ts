@@ -6,7 +6,7 @@ export interface SetsigConfig {
 export interface KioskTokenData {
     tokenId: string;
     qrPayload: string;
-    expiresAt: string;
+    expiresAt: number | string;
     ttlRemaining: number;
 }
 export interface Coordinates {
@@ -24,10 +24,15 @@ export interface VisualProofData {
 export interface VerifySessionParams {
     qrPayload: string;
     clientToken: string;
+    userRef?: string;
+    userIdentityHash?: string;
+    /** @deprecated Use userIdentityHash instead */
     userHash?: string;
     coordinates: Coordinates;
     visualProof?: VisualProofData;
-    attestationProvider?: "apple_app_attest" | "google_play_integrity" | "web_none";
+    attestationPlatform?: "ios_app_attest" | "google_play_integrity" | "web_none";
+    /** @deprecated Use attestationPlatform instead */
+    attestationProvider?: "apple_app_attest" | "ios_app_attest" | "google_play_integrity" | "web_none";
     attestationToken?: string;
 }
 export interface VerifySessionResult {

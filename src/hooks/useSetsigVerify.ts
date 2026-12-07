@@ -36,16 +36,20 @@ export function useSetsigVerify(): UseSetsigVerifyReturn {
           telemetry.altitude_meters = params.coordinates.altitude;
         }
 
+        const rawPlatform = params.attestationPlatform ?? params.attestationProvider ?? "web_none";
+        const platform = rawPlatform === "apple_app_attest" ? "ios_app_attest" : rawPlatform;
+
         const payload: Record<string, unknown> = {
           qr_payload: params.qrPayload,
           client_binding: {
             client_token: params.clientToken,
-            user_hash: params.userHash || "",
+            user_ref: params.userRef ?? "",
+            user_identity_hash: params.userIdentityHash ?? params.userHash ?? "",
           },
           telemetry,
           attestation: {
-            provider: params.attestationProvider || "web_none",
-            token: params.attestationToken || "",
+            platform,
+            token: params.attestationToken ?? "",
           },
         };
 
@@ -63,7 +67,7 @@ export function useSetsigVerify(): UseSetsigVerifyReturn {
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${config.apiKey}`,
-            "X-Setsig-Client": "sdk-react/1.0.0",
+            "X-Setsig-Client": "sdk-react/1.0.1",
           },
           body: JSON.stringify(payload),
         });
@@ -71,11 +75,12 @@ export function useSetsigVerify(): UseSetsigVerifyReturn {
         const envelope = await res.json();
 
         if (!res.ok) {
-          const errMsg = envelope.error || envelope.message || "Verification rejected";
+          const errMsg = envelope.message || envelope.error || "Verification rejected";
+          const details = envelope.details as Record<string, unknown> | undefined;
           const failedResult: VerifySessionResult = {
             status: "rejected",
             sessionId: envelope.session_id || "",
-            distanceMeters: envelope.distance_meters || 0,
+            distanceMeters: Number(details?.distance_meters ?? envelope.distance_meters ?? 0),
             verifiedAt: new Date().toISOString(),
             proofSignature: "",
             error: errMsg,
@@ -86,12 +91,21 @@ export function useSetsigVerify(): UseSetsigVerifyReturn {
         }
 
         const data = envelope.data || envelope;
+        const verification = data.verification as Record<string, unknown> | undefined;
+        const proof = data.proof as Record<string, unknown> | undefined;
+
         const successResult: VerifySessionResult = {
-          status: "verified",
-          sessionId: data.session_id || data.sessionId,
-          distanceMeters: data.distance_meters || data.distanceMeters || 0,
-          verifiedAt: data.verified_at || data.verifiedAt || new Date().toISOString(),
-          proofSignature: data.proof_signature || data.proofSignature || "",
+          status: data.status === "rejected" ? "rejected" : "verified",
+          sessionId: data.session_id || data.sessionId || "",
+          distanceMeters: Number(
+            verification?.distance_meters ?? data.distance_meters ?? data.distanceMeters ?? 0
+          ),
+          verifiedAt: String(
+            proof?.ntp_timestamp ?? data.verified_at ?? data.verifiedAt ?? new Date().toISOString()
+          ),
+          proofSignature: String(
+            proof?.signature ?? data.proof_signature ?? data.proofSignature ?? ""
+          ),
         };
 
         setLastResult(successResult);
