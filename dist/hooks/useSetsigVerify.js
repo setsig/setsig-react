@@ -21,16 +21,19 @@ export function useSetsigVerify() {
             if (params.coordinates.altitude !== undefined) {
                 telemetry.altitude_meters = params.coordinates.altitude;
             }
+            const rawPlatform = params.attestationPlatform ?? params.attestationProvider ?? "web_none";
+            const platform = rawPlatform === "apple_app_attest" ? "ios_app_attest" : rawPlatform;
             const payload = {
                 qr_payload: params.qrPayload,
                 client_binding: {
                     client_token: params.clientToken,
-                    user_hash: params.userHash || "",
+                    user_ref: params.userRef ?? "",
+                    user_identity_hash: params.userIdentityHash ?? params.userHash ?? "",
                 },
                 telemetry,
                 attestation: {
-                    provider: params.attestationProvider || "web_none",
-                    token: params.attestationToken || "",
+                    platform,
+                    token: params.attestationToken ?? "",
                 },
             };
             if (params.visualProof) {
@@ -46,17 +49,18 @@ export function useSetsigVerify() {
                 headers: {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${config.apiKey}`,
-                    "X-Setsig-Client": "sdk-react/1.0.0",
+                    "X-Setsig-Client": "sdk-react/1.0.1",
                 },
                 body: JSON.stringify(payload),
             });
             const envelope = await res.json();
             if (!res.ok) {
-                const errMsg = envelope.error || envelope.message || "Verification rejected";
+                const errMsg = envelope.message || envelope.error || "Verification rejected";
+                const details = envelope.details;
                 const failedResult = {
                     status: "rejected",
                     sessionId: envelope.session_id || "",
-                    distanceMeters: envelope.distance_meters || 0,
+                    distanceMeters: Number(details?.distance_meters ?? envelope.distance_meters ?? 0),
                     verifiedAt: new Date().toISOString(),
                     proofSignature: "",
                     error: errMsg,
@@ -66,12 +70,14 @@ export function useSetsigVerify() {
                 return failedResult;
             }
             const data = envelope.data || envelope;
+            const verification = data.verification;
+            const proof = data.proof;
             const successResult = {
-                status: "verified",
-                sessionId: data.session_id || data.sessionId,
-                distanceMeters: data.distance_meters || data.distanceMeters || 0,
-                verifiedAt: data.verified_at || data.verifiedAt || new Date().toISOString(),
-                proofSignature: data.proof_signature || data.proofSignature || "",
+                status: data.status === "rejected" ? "rejected" : "verified",
+                sessionId: data.session_id || data.sessionId || "",
+                distanceMeters: Number(verification?.distance_meters ?? data.distance_meters ?? data.distanceMeters ?? 0),
+                verifiedAt: String(proof?.ntp_timestamp ?? data.verified_at ?? data.verifiedAt ?? new Date().toISOString()),
+                proofSignature: String(proof?.signature ?? data.proof_signature ?? data.proofSignature ?? ""),
             };
             setLastResult(successResult);
             return successResult;

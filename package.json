@@ -1,6 +1,6 @@
 {
   "name": "@setsig/react",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official setsig.com Proof-of-Physical-Presence React & Next.js SDK (RSC & React 19 Ready)",
   "type": "module",
   "main": "./dist/index.js",

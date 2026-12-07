@@ -14,14 +14,7 @@
     "noUnusedParameters": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "baseUrl": ".",
-    "paths": {
-      "react": ["../../setsig-console/node_modules/@types/react"],
-      "react/*": ["../../setsig-console/node_modules/@types/react/*"],
-      "react/jsx-runtime": ["../../setsig-console/node_modules/@types/react/jsx-runtime"],
-      "react-dom": ["../../setsig-console/node_modules/@types/react-dom"]
-    }
+    "forceConsistentCasingInFileNames": true
   },
   "include": ["src/**/*"]
 }
